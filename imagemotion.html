@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>ImageMotion AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Cabinet+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#07070f;--bg2:#0d0d1a;--surf:#111120;--surf2:#181830;
+  --border:#ffffff0f;--border2:#ffffff1c;--border3:#ffffff2e;
+  --accent:#00d4ff;--accent2:#b06eff;--accent3:#ff6eb0;
+  --text:#eeeeff;--sub:#8888aa;--dim:#44445a;
+  --ok:#3ddc84;--err:#ff5a5a;--warn:#ffb938;
+  --r:12px;
+}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'Cabinet Grotesk',sans-serif;min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");pointer-events:none;z-index:0;opacity:.5}
+.blob{position:fixed;border-radius:50%;filter:blur(120px);pointer-events:none;z-index:0;opacity:.1}
+.blob1{width:500px;height:500px;background:var(--accent);top:-150px;right:-100px;animation:drift1 12s ease-in-out infinite}
+.blob2{width:400px;height:400px;background:var(--accent2);bottom:-100px;left:-80px;animation:drift2 15s ease-in-out infinite}
+@keyframes drift1{0%,100%{transform:translate(0,0)}50%{transform:translate(-40px,40px)}}
+@keyframes drift2{0%,100%{transform:translate(0,0)}50%{transform:translate(40px,-30px)}}
+.wrap{position:relative;z-index:1;max-width:800px;margin:0 auto;padding:2.5rem 1.4rem 6rem}
+
+/* Header */
+header{text-align:center;margin-bottom:3rem}
+.logo{display:inline-flex;align-items:center;gap:.65rem;cursor:pointer;user-select:none;margin-bottom:1.4rem}
+.logo-mark{width:38px;height:38px;border-radius:9px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:1.1rem;box-shadow:0 0 28px rgba(0,212,255,.35);transition:box-shadow .3s,transform .2s}
+.logo:hover .logo-mark{box-shadow:0 0 48px rgba(0,212,255,.6);transform:rotate(-5deg)}
+.logo-word{font-family:'DM Mono',monospace;font-size:1.35rem;font-weight:500;background:linear-gradient(90deg,var(--accent),var(--accent2),var(--accent3));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+header h1{font-size:clamp(1.7rem,4vw,2.6rem);font-weight:800;line-height:1.15;margin-bottom:.7rem}
+header p{color:var(--sub);font-size:.95rem;line-height:1.65}
+.pill-row{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem;margin-top:.9rem}
+.pill{font-size:.72rem;font-family:'DM Mono',monospace;padding:3px 10px;border-radius:99px;border:1px solid var(--border2);color:var(--sub)}
+
+/* Settings panel */
+#settings-panel{display:none;background:var(--surf);border:1px solid var(--accent);border-radius:var(--r);padding:1.6rem;margin-bottom:1.5rem;box-shadow:0 0 40px rgba(0,212,255,.1);animation:slideIn .22s ease}
+@keyframes slideIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+#settings-panel h3{font-family:'DM Mono',monospace;font-size:.7rem;letter-spacing:2px;text-transform:uppercase;color:var(--accent);margin-bottom:1.2rem}
+.provider-tabs{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1.2rem}
+.ptab{font-size:.78rem;font-family:'DM Mono',monospace;padding:5px 14px;border-radius:6px;cursor:pointer;border:1px solid var(--border2);color:var(--sub);background:transparent;transition:all .18s}
+.ptab.active,.ptab:hover{border-color:var(--accent);color:var(--accent)}
+.provider-fields{display:none}.provider-fields.active{display:block}
+.field-row{display:flex;gap:.6rem;margin-bottom:.6rem;align-items:center}
+.field-row input,.field-col input{background:var(--bg2);border:1px solid var(--border2);border-radius:8px;color:var(--text);font-family:'DM Mono',monospace;font-size:.83rem;padding:.65rem 1rem;outline:none;transition:border-color .2s;width:100%}
+.field-row input{flex:1}.field-row input:focus,.field-col input:focus{border-color:var(--accent)}
+.field-row input::placeholder,.field-col input::placeholder{color:var(--dim)}
+.field-col{display:flex;flex-direction:column;gap:.5rem;margin-bottom:.6rem}
+.btn-sm{background:var(--accent);color:#000;border:none;border-radius:7px;font-family:'Cabinet Grotesk',sans-serif;font-weight:700;font-size:.82rem;padding:.65rem 1rem;cursor:pointer;white-space:nowrap;transition:opacity .2s;flex-shrink:0}
+.btn-sm:hover{opacity:.85}
+.field-hint{font-size:.73rem;color:var(--sub);line-height:1.5;margin-top:.3rem}
+.field-hint a{color:var(--accent);text-decoration:none}.field-hint a:hover{text-decoration:underline}
+.key-ok{font-size:.75rem;color:var(--ok);margin-top:.4rem;display:none;font-family:'DM Mono',monospace}
+
+/* Cards */
+.card{background:var(--surf);border:1px solid var(--border);border-radius:var(--r);padding:1.7rem;margin-bottom:1.1rem;transition:border-color .2s}
+.card:hover{border-color:var(--border2)}
+.step{font-family:'DM Mono',monospace;font-size:.66rem;letter-spacing:2.5px;text-transform:uppercase;color:var(--sub);margin-bottom:1rem;display:flex;align-items:center;gap:.7rem}
+.step::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* Drop zone */
+#drop-zone{border:2px dashed var(--border2);border-radius:9px;padding:2.8rem 2rem;text-align:center;cursor:pointer;transition:all .2s;position:relative;background:var(--bg2)}
+#drop-zone:hover,#drop-zone.over{border-color:var(--accent);background:rgba(0,212,255,.04)}
+#drop-zone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.dz-icon{font-size:2.4rem;display:block;margin-bottom:.7rem}
+.dz-t{font-weight:700;font-size:1rem;margin-bottom:.25rem}.dz-s{font-size:.82rem;color:var(--sub)}
+#preview-wrap{display:none;border-radius:9px;overflow:hidden;position:relative}
+#preview-img{width:100%;max-height:300px;object-fit:cover;display:block}
+.img-bar{position:absolute;inset-x:0;bottom:0;background:linear-gradient(to top,rgba(7,7,15,.9),transparent);display:flex;align-items:flex-end;padding:.8rem;gap:.5rem}
+#img-fname{font-size:.73rem;color:var(--sub);font-family:'DM Mono',monospace;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btn-ghost{background:rgba(0,0,0,.6);border:1px solid var(--border2);color:var(--text);border-radius:6px;padding:4px 11px;font-size:.76rem;cursor:pointer;font-family:'Cabinet Grotesk',sans-serif;transition:border-color .18s}
+.btn-ghost:hover{border-color:var(--accent)}
+
+/* Prompt */
+textarea{width:100%;background:var(--bg2);border:1px solid var(--border2);border-radius:9px;color:var(--text);font-family:'Cabinet Grotesk',sans-serif;font-size:.95rem;padding:1rem 1.1rem;resize:vertical;min-height:86px;outline:none;transition:border-color .2s;line-height:1.6}
+textarea:focus{border-color:var(--accent)}textarea::placeholder{color:var(--dim)}
+.char-row{font-family:'DM Mono',monospace;font-size:.7rem;color:var(--dim);text-align:right;margin-top:.3rem}
+
+/* Voice */
+.voice-grid{display:grid;grid-template-columns:1fr 1fr;gap:.9rem}
+@media(max-width:500px){.voice-grid{grid-template-columns:1fr}}
+.voice-block{background:var(--bg2);border:1px solid var(--border);border-radius:9px;padding:1.1rem;transition:border-color .18s}
+.voice-block:hover{border-color:var(--border2)}
+.vb-label{font-size:.73rem;font-family:'DM Mono',monospace;color:var(--sub);margin-bottom:.6rem;letter-spacing:1px}
+.upload-audio{display:flex;align-items:center;gap:.6rem;border:1px dashed var(--border2);border-radius:7px;padding:.6rem .8rem;cursor:pointer;transition:all .18s;position:relative;background:var(--surf)}
+.upload-audio:hover{border-color:var(--accent2)}
+.upload-audio input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.upload-audio span{font-size:.82rem;color:var(--sub)}
+#voice-filename{font-size:.75rem;color:var(--ok);margin-top:.4rem;display:none;font-family:'DM Mono',monospace}
+.voice-toggle-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:.6rem}
+.voice-toggle-label{font-size:.85rem;color:var(--text);font-weight:600}
+.toggle{appearance:none;width:40px;height:22px;background:var(--border2);border-radius:99px;cursor:pointer;position:relative;transition:background .2s;flex-shrink:0}
+.toggle::after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:white;transition:transform .2s}
+.toggle:checked{background:var(--accent)}.toggle:checked::after{transform:translateX(18px)}
+
+/* Models */
+.model-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:.75rem}
+.mcard{border:1px solid var(--border);border-radius:9px;padding:.95rem;cursor:pointer;transition:all .18s;background:var(--bg2);position:relative}
+.mcard:hover{border-color:var(--border2)}
+.mcard.sel{border-color:var(--accent);background:rgba(0,212,255,.05);box-shadow:0 0 18px rgba(0,212,255,.1)}
+.mcard input{position:absolute;opacity:0;pointer-events:none}
+.mcard-provider{font-size:.62rem;font-family:'DM Mono',monospace;color:var(--sub);margin-bottom:.2rem;letter-spacing:1px}
+.mcard-name{font-weight:700;font-size:.88rem;margin-bottom:.2rem}
+.mcard-desc{font-size:.7rem;color:var(--sub);line-height:1.4}
+.mbadge{display:inline-block;font-size:.6rem;padding:2px 7px;border-radius:99px;margin-top:.4rem;font-family:'DM Mono',monospace}
+.mb-q{background:rgba(176,110,255,.15);color:var(--accent2)}.mb-f{background:rgba(61,220,132,.15);color:var(--ok)}
+.mb-v{background:rgba(255,185,56,.15);color:var(--warn)}.mb-c{background:rgba(0,212,255,.15);color:var(--accent)}
+
+.opts-grid{display:grid;grid-template-columns:1fr 1fr;gap:.9rem;margin-top:1rem}
+@media(max-width:500px){.opts-grid{grid-template-columns:1fr}}
+.opt-g label{display:block;font-size:.72rem;font-family:'DM Mono',monospace;color:var(--sub);margin-bottom:.35rem;letter-spacing:1px}
+select{width:100%;background:var(--bg2);border:1px solid var(--border2);color:var(--text);border-radius:8px;padding:.62rem .9rem;font-size:.87rem;font-family:'Cabinet Grotesk',sans-serif;outline:none;cursor:pointer;transition:border-color .2s;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%2344445a'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center;padding-right:2rem}
+select:focus{border-color:var(--accent)}
+
+/* No key banner */
+#no-key-banner{display:none;background:rgba(255,90,90,.07);border:1px solid rgba(255,90,90,.25);border-radius:9px;padding:1rem 1.2rem;margin-bottom:1.1rem;font-size:.85rem;color:var(--err);line-height:1.5}
+
+/* Generate button */
+#gen-btn{width:100%;padding:1.1rem;border:none;border-radius:var(--r);background:linear-gradient(135deg,var(--accent),var(--accent2));color:#000;font-family:'Cabinet Grotesk',sans-serif;font-weight:800;font-size:1.05rem;cursor:pointer;position:relative;overflow:hidden;margin-bottom:1.1rem;transition:transform .15s,box-shadow .2s;letter-spacing:.3px}
+#gen-btn::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,var(--accent2),var(--accent3));opacity:0;transition:opacity .3s}
+#gen-btn:hover:not(:disabled)::after{opacity:1}
+#gen-btn:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 10px 36px rgba(0,212,255,.3)}
+#gen-btn:active:not(:disabled){transform:scale(.98)}
+#gen-btn:disabled{opacity:.3;cursor:not-allowed}
+#gen-btn .btn-label{position:relative;z-index:1}
+
+/* Progress */
+#progress-wrap{display:none;background:var(--surf);border:1px solid var(--border);border-radius:var(--r);padding:1.6rem;margin-bottom:1.1rem}
+.prog-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:.9rem}
+#prog-label{font-size:.85rem;color:var(--sub)}
+#prog-pct{font-family:'DM Mono',monospace;font-size:.82rem;color:var(--accent)}
+.prog-track{background:var(--bg2);border-radius:99px;height:5px;overflow:hidden;margin-bottom:.9rem}
+#prog-bar{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .4s ease}
+.prog-dots{display:flex;gap:.4rem;align-items:center}
+.pd{width:7px;height:7px;border-radius:50%;background:var(--accent);animation:blink 1.4s ease-in-out infinite}
+.pd:nth-child(2){animation-delay:.2s}.pd:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:.2;transform:scale(.8)}40%{opacity:1;transform:scale(1.2)}}
+#prog-msg{font-size:.78rem;color:var(--sub);font-family:'DM Mono',monospace;margin-left:.5rem}
+
+/* Error */
+#error-wrap{display:none;background:rgba(255,90,90,.06);border:1px solid rgba(255,90,90,.22);border-radius:var(--r);padding:1.3rem;margin-bottom:1.1rem;animation:fadeUp .3s ease}
+#error-wrap h3{color:var(--err);font-size:.88rem;margin-bottom:.35rem}
+#error-wrap p{font-size:.8rem;color:var(--sub);line-height:1.55}
+
+/* Output */
+#output-wrap{display:none;background:var(--surf);border:1px solid var(--border);border-radius:var(--r);padding:1.8rem;margin-bottom:1.1rem;animation:fadeUp .4s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.out-head{display:flex;align-items:center;gap:.7rem;margin-bottom:1.1rem}
+.out-head h2{font-size:1rem;font-weight:700}
+.out-badge{font-size:.68rem;font-family:'DM Mono',monospace;padding:3px 9px;border-radius:99px;background:rgba(61,220,132,.12);color:var(--ok)}
+#out-video{width:100%;border-radius:9px;display:block;background:#000;max-height:440px;margin-bottom:1.1rem}
+.out-actions{display:flex;gap:.7rem;flex-wrap:wrap}
+#dl-btn{display:inline-flex;align-items:center;gap:.45rem;background:var(--ok);color:#000;font-weight:700;font-size:.9rem;padding:.72rem 1.4rem;border-radius:8px;text-decoration:none;border:none;cursor:pointer;transition:opacity .2s;font-family:'Cabinet Grotesk',sans-serif}
+#dl-btn:hover{opacity:.85}
+#again-btn{background:transparent;border:1px solid var(--border2);color:var(--text);font-size:.9rem;font-weight:600;padding:.72rem 1.4rem;border-radius:8px;cursor:pointer;transition:border-color .18s;font-family:'Cabinet Grotesk',sans-serif}
+#again-btn:hover{border-color:var(--accent)}
+
+/* Toast */
+#toast{position:fixed;bottom:2rem;left:50%;transform:translateX(-50%) translateY(16px);background:var(--surf2);border:1px solid var(--border2);border-radius:8px;padding:.65rem 1.1rem;font-size:.8rem;font-family:'DM Mono',monospace;opacity:0;transition:all .28s;pointer-events:none;z-index:999;white-space:nowrap}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast.ok{border-color:var(--ok);color:var(--ok)}
+#toast.bad{border-color:var(--err);color:var(--err)}
+</style>
+</head>
+<body>
+<div class="blob blob1"></div>
+<div class="blob blob2"></div>
+<div class="wrap">
+
+<header>
+  <div class="logo" id="logo">
+    <div class="logo-mark">✦</div>
+    <div class="logo-word">ImageMotion</div>
+  </div>
+  <h1>AI Image → Video<br>with Your Cloned Voice</h1>
+  <p>Upload an image, describe the motion, record your voice — get a real AI video with your cloned narration.</p>
+  <div class="pill-row">
+    <span class="pill">fal.ai</span><span class="pill">Replicate</span>
+    <span class="pill">RunwayML</span><span class="pill">Kling</span>
+    <span class="pill">ElevenLabs Voice Clone</span><span class="pill">Custom API</span>
+  </div>
+</header>
+
+<!-- Settings (hidden, triple-click logo) -->
+<div id="settings-panel">
+  <h3>⚙ API Keys &amp; Providers</h3>
+  <div class="provider-tabs">
+    <button class="ptab active" data-p="fal">fal.ai</button>
+    <button class="ptab" data-p="replicate">Replicate</button>
+    <button class="ptab" data-p="runway">RunwayML</button>
+    <button class="ptab" data-p="kling">Kling</button>
+    <button class="ptab" data-p="elevenlabs">ElevenLabs</button>
+    <button class="ptab" data-p="custom">Custom</button>
+  </div>
+
+  <div class="provider-fields active" id="pf-fal">
+    <div class="field-row"><input type="password" id="key-fal" placeholder="fal_xxxxxxxxxxxxxxx"/><button class="btn-sm" onclick="saveKey('fal')">Save</button></div>
+    <div class="key-ok" id="ok-fal">✓ Saved</div>
+    <p class="field-hint">Get a free key at <a href="https://fal.ai" target="_blank">fal.ai</a> → Sign up → API Keys. New accounts get free credits.</p>
+  </div>
+
+  <div class="provider-fields" id="pf-replicate">
+    <div class="field-row"><input type="password" id="key-replicate" placeholder="r8_xxxxxxxxxxxxxxx"/><button class="btn-sm" onclick="saveKey('replicate')">Save</button></div>
+    <div class="key-ok" id="ok-replicate">✓ Saved</div>
+    <p class="field-hint">Get a key at <a href="https://replicate.com" target="_blank">replicate.com</a> → Account → API Tokens. Free credits on signup.</p>
+  </div>
+
+  <div class="provider-fields" id="pf-runway">
+    <div class="field-row"><input type="password" id="key-runway" placeholder="key_xxxxxxxxxxxxxxx"/><button class="btn-sm" onclick="saveKey('runway')">Save</button></div>
+    <div class="key-ok" id="ok-runway">✓ Saved</div>
+    <p class="field-hint">Get a key at <a href="https://runwayml.com" target="_blank">runwayml.com</a> → Settings → API Keys.</p>
+  </div>
+
+  <div class="provider-fields" id="pf-kling">
+    <div class="field-row"><input type="password" id="key-kling" placeholder="Kling Access Key"/><button class="btn-sm" onclick="saveKey('kling')">Save</button></div>
+    <div class="key-ok" id="ok-kling">✓ Saved</div>
+    <p class="field-hint">Get a key at <a href="https://klingai.com" target="_blank">klingai.com</a> → Developer → API Access.</p>
+  </div>
+
+  <div class="provider-fields" id="pf-elevenlabs">
+    <div class="field-row"><input type="password" id="key-elevenlabs" placeholder="sk_xxxxxxxxxxxxxxx"/><button class="btn-sm" onclick="saveKey('elevenlabs')">Save</button></div>
+    <div class="key-ok" id="ok-elevenlabs">✓ Saved</div>
+    <p class="field-hint">Get a key at <a href="https://elevenlabs.io" target="_blank">elevenlabs.io</a> → Settings → API Keys. Used for voice cloning narration.</p>
+  </div>
+
+  <div class="provider-fields" id="pf-custom">
+    <div class="field-col">
+      <input type="text" id="key-custom-url" placeholder="https://your-api.com/v1/image-to-video"/>
+      <input type="password" id="key-custom-key" placeholder="Your API key / bearer token"/>
+    </div>
+    <div class="field-row" style="justify-content:flex-end"><button class="btn-sm" onclick="saveKey('custom')">Save</button></div>
+    <div class="key-ok" id="ok-custom">✓ Saved</div>
+    <p class="field-hint">Paste any REST endpoint + key. The app will POST <code style="color:var(--accent)">&#123;image, prompt, duration, aspect_ratio&#125;</code> and look for a video URL in the response.</p>
+  </div>
+</div>
+
+<div id="no-key-banner">⚠ No video API key configured yet. Your keys are stored only in your browser and never sent anywhere except the API you choose.</div>
+
+<!-- Step 1 -->
+<div class="card">
+  <div class="step">01 — Reference Image</div>
+  <div id="drop-zone">
+    <input type="file" id="file-input" accept="image/*"/>
+    <span class="dz-icon">🖼</span>
+    <div class="dz-t">Drop your image here</div>
+    <div class="dz-s">or click to browse · JPG, PNG, WEBP</div>
+  </div>
+  <div id="preview-wrap">
+    <img id="preview-img" src="" alt=""/>
+    <div class="img-bar"><span id="img-fname"></span><button class="btn-ghost" id="change-img">Change</button></div>
+  </div>
+</div>
+
+<!-- Step 2 -->
+<div class="card">
+  <div class="step">02 — Motion Prompt</div>
+  <textarea id="prompt" maxlength="600" placeholder="Describe the motion and mood… e.g. 'Gentle cinematic zoom in, golden hour sunlight, leaves softly swaying, peaceful and dreamy atmosphere'"></textarea>
+  <div class="char-row"><span id="char-n">0</span>/600</div>
+</div>
+
+<!-- Step 3: Voice -->
+<div class="card">
+  <div class="step">03 — Voice Cloning (Optional)</div>
+  <div class="voice-grid">
+    <div class="voice-block">
+      <div class="voice-toggle-row">
+        <span class="voice-toggle-label">Add cloned narration</span>
+        <input type="checkbox" class="toggle" id="voice-toggle" checked/>
+      </div>
+      <div class="vb-label">Upload a voice recording</div>
+      <label class="upload-audio">
+        <input type="file" id="voice-file" accept="audio/*,.mp3,.wav,.m4a,.ogg"/>
+        <span>🎙 MP3 / WAV / M4A</span>
+      </label>
+      <div id="voice-filename"></div>
+    </div>
+    <div class="voice-block">
+      <div class="vb-label">Narration script (optional)</div>
+      <div style="font-size:.78rem;color:var(--sub);line-height:1.5;margin-bottom:.5rem">Leave blank to auto-narrate from your motion prompt. Or type a custom script:</div>
+      <textarea id="narration-script" style="min-height:68px;font-size:.84rem" placeholder="e.g. 'A golden hour scene unfolds, light drifting through the leaves…'"></textarea>
+    </div>
+  </div>
+  <p style="font-size:.74rem;color:var(--dim);margin-top:.7rem;line-height:1.5">Requires an ElevenLabs API key (set in settings). Your voice sample is sent to ElevenLabs, cloned instantly, used to narrate the video, then deleted.</p>
+</div>
+
+<!-- Step 4: Model -->
+<div class="card">
+  <div class="step">04 — AI Video Model</div>
+  <div class="model-grid">
+    <label class="mcard sel" data-provider="fal">
+      <input type="radio" name="model" value="fal:fal-ai/kling-video/v1.6/standard/image-to-video" checked/>
+      <div class="mcard-provider">fal.ai</div><div class="mcard-name">Kling 1.6</div>
+      <div class="mcard-desc">Smooth realistic motion, great all-rounder</div>
+      <span class="mbadge mb-q">Quality</span>
+    </label>
+    <label class="mcard" data-provider="fal">
+      <input type="radio" name="model" value="fal:fal-ai/minimax-video/image-to-video"/>
+      <div class="mcard-provider">fal.ai</div><div class="mcard-name">MiniMax Hailuo</div>
+      <div class="mcard-desc">Fast, excellent for faces &amp; people</div>
+      <span class="mbadge mb-f">Fast</span>
+    </label>
+    <label class="mcard" data-provider="fal">
+      <input type="radio" name="model" value="fal:wan/v2.6/image-to-video"/>
+      <div class="mcard-provider">fal.ai</div><div class="mcard-name">WAN 2.6</div>
+      <div class="mcard-desc">Open model, creative flexible motion</div>
+      <span class="mbadge mb-v">Value</span>
+    </label>
+    <label class="mcard" data-provider="fal">
+      <input type="radio" name="model" value="fal:fal-ai/luma-dream-machine/image-to-video"/>
+      <div class="mcard-provider">fal.ai</div><div class="mcard-name">Luma Dream</div>
+      <div class="mcard-desc">Cinematic camera moves, dreamy style</div>
+      <span class="mbadge mb-c">Cinematic</span>
+    </label>
+    <label class="mcard" data-provider="replicate">
+      <input type="radio" name="model" value="replicate:kwaivgi/kling-v2.1"/>
+      <div class="mcard-provider">Replicate</div><div class="mcard-name">Kling v2.1</div>
+      <div class="mcard-desc">720p &amp; 1080p, 5–10s, high quality</div>
+      <span class="mbadge mb-q">Quality</span>
+    </label>
+    <label class="mcard" data-provider="replicate">
+      <input type="radio" name="model" value="replicate:minimax/hailuo-02"/>
+      <div class="mcard-provider">Replicate</div><div class="mcard-name">Hailuo 2</div>
+      <div class="mcard-desc">Fast &amp; cost-effective image-to-video</div>
+      <span class="mbadge mb-f">Fast</span>
+    </label>
+    <label class="mcard" data-provider="runway">
+      <input type="radio" name="model" value="runway:gen4_turbo"/>
+      <div class="mcard-provider">RunwayML</div><div class="mcard-name">Gen-4 Turbo</div>
+      <div class="mcard-desc">Top-rated, physics-accurate motion</div>
+      <span class="mbadge mb-q">Best Quality</span>
+    </label>
+    <label class="mcard" data-provider="custom">
+      <input type="radio" name="model" value="custom:custom"/>
+      <div class="mcard-provider">Custom</div><div class="mcard-name">Your API</div>
+      <div class="mcard-desc">Use your own endpoint from settings</div>
+      <span class="mbadge mb-v">Custom</span>
+    </label>
+  </div>
+  <div class="opts-grid">
+    <div class="opt-g"><label>Duration</label>
+      <select id="duration">
+        <option value="5">5 seconds</option>
+        <option value="10" selected>10 seconds</option>
+        <option value="15">15 seconds</option>
+      </select>
+    </div>
+    <div class="opt-g"><label>Aspect Ratio</label>
+      <select id="aspect">
+        <option value="16:9" selected>16:9 Landscape</option>
+        <option value="9:16">9:16 Portrait (TikTok)</option>
+        <option value="1:1">1:1 Square</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<button id="gen-btn" disabled><span class="btn-label">✦ Generate AI Video</span></button>
+
+<div id="progress-wrap">
+  <div class="prog-top"><div id="prog-label">Starting…</div><div id="prog-pct">0%</div></div>
+  <div class="prog-track"><div id="prog-bar"></div></div>
+  <div class="prog-dots"><div class="pd"></div><div class="pd"></div><div class="pd"></div><span id="prog-msg">Initializing…</span></div>
+</div>
+
+<div id="error-wrap"><h3>⚠ Generation failed</h3><p id="error-msg"></p></div>
+
+<div id="output-wrap">
+  <div class="out-head"><h2>Your video is ready</h2><span class="out-badge">✓ Done</span></div>
+  <video id="out-video" controls playsinline loop></video>
+  <div class="out-actions">
+    <a id="dl-btn" download="imagemotion.mp4">⬇ Download</a>
+    <button id="again-btn">↺ Regenerate</button>
+  </div>
+</div>
+
+</div><!-- wrap -->
+<div id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+let imageDataUrl = null, voiceFile = null;
+let logoClicks = 0, logoTimer = null;
+
+// ── Init: restore saved keys ──────────────────────────────────────────────────
+['fal','replicate','runway','kling','elevenlabs'].forEach(p => {
+  const k = localStorage.getItem('key_'+p);
+  if (k) { $('key-'+p).value = k; $('ok-'+p).style.display = 'block'; }
+});
+const cu = localStorage.getItem('key_custom_url'), ck = localStorage.getItem('key_custom_key');
+if (cu) $('key-custom-url').value = cu;
+if (ck) $('key-custom-key').value = ck;
+if (cu || ck) $('ok-custom').style.display = 'block';
+checkBanner();
+
+// ── Triple-click logo → settings ──────────────────────────────────────────────
+$('logo').addEventListener('click', () => {
+  logoClicks++;
+  clearTimeout(logoTimer);
+  if (logoClicks >= 3) {
+    logoClicks = 0;
+    const panel = $('settings-panel');
+    const open = panel.style.display === 'block';
+    panel.style.display = open ? 'none' : 'block';
+    if (!open) $('key-fal').focus();
+  } else {
+    logoTimer = setTimeout(() => logoClicks = 0, 700);
+  }
+});
+
+// ── Provider tabs ─────────────────────────────────────────────────────────────
+document.querySelectorAll('.ptab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.ptab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.provider-fields').forEach(f => f.classList.remove('active'));
+    tab.classList.add('active');
+    $('pf-'+tab.dataset.p).classList.add('active');
+  });
+});
+
+// ── Save key ──────────────────────────────────────────────────────────────────
+function saveKey(p) {
+  if (p === 'custom') {
+    const url = $('key-custom-url').value.trim();
+    const key = $('key-custom-key').value.trim();
+    if (!url && !key) return;
+    localStorage.setItem('key_custom_url', url);
+    localStorage.setItem('key_custom_key', key);
+    $('ok-custom').style.display = 'block';
+  } else {
+    const val = $('key-'+p).value.trim();
+    if (!val) return;
+    localStorage.setItem('key_'+p, val);
+    $('ok-'+p).style.display = 'block';
+  }
+  checkBanner(); updateGenBtn();
+  showToast('Key saved ✓', 'ok');
+  setTimeout(() => $('settings-panel').style.display = 'none', 900);
+}
+
+function checkBanner() {
+  const hasVideo = ['fal','replicate','runway','kling'].some(p => localStorage.getItem('key_'+p)) || !!localStorage.getItem('key_custom_url');
+  $('no-key-banner').style.display = hasVideo ? 'none' : 'block';
+  if (!hasVideo) setTimeout(() => $('settings-panel').style.display = 'block', 500);
+}
+
+// ── Image ─────────────────────────────────────────────────────────────────────
+const dz = $('drop-zone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('over') });
+dz.addEventListener('dragleave', () => dz.classList.remove('over'));
+dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('over'); handleImg(e.dataTransfer.files[0]) });
+$('file-input').addEventListener('change', () => handleImg($('file-input').files[0]));
+$('change-img').addEventListener('click', () => {
+  imageDataUrl = null; $('file-input').value = '';
+  $('preview-wrap').style.display = 'none'; dz.style.display = 'block'; updateGenBtn();
+});
+function handleImg(file) {
+  if (!file || !file.type.startsWith('image/')) { showToast('Please upload an image','bad'); return }
+  const r = new FileReader();
+  r.onload = e => {
+    imageDataUrl = e.target.result;
+    $('preview-img').src = imageDataUrl;
+    $('img-fname').textContent = file.name;
+    $('preview-wrap').style.display = 'block'; dz.style.display = 'none';
+    updateGenBtn();
+  };
+  r.readAsDataURL(file);
+}
+
+// ── Voice ─────────────────────────────────────────────────────────────────────
+$('voice-file').addEventListener('change', () => {
+  voiceFile = $('voice-file').files[0] || null;
+  if (voiceFile) { $('voice-filename').textContent = '✓ '+voiceFile.name; $('voice-filename').style.display='block' }
+});
+
+// ── Prompt ────────────────────────────────────────────────────────────────────
+$('prompt').addEventListener('input', () => $('char-n').textContent = $('prompt').value.length);
+
+// ── Model cards ───────────────────────────────────────────────────────────────
+document.querySelectorAll('.mcard').forEach(c => {
+  c.addEventListener('click', () => {
+    document.querySelectorAll('.mcard').forEach(x => x.classList.remove('sel'));
+    c.classList.add('sel');
+  });
+});
+
+// ── Gen button ────────────────────────────────────────────────────────────────
+function updateGenBtn() {
+  const hasImg = !!imageDataUrl;
+  const hasKey = ['fal','replicate','runway','kling'].some(p => localStorage.getItem('key_'+p)) || !!localStorage.getItem('key_custom_url');
+  $('gen-btn').disabled = !(hasImg && hasKey);
+}
+
+// ── Progress ──────────────────────────────────────────────────────────────────
+function setProg(pct, label, msg) {
+  $('prog-bar').style.width = pct+'%';
+  $('prog-pct').textContent = pct+'%';
+  if (label) $('prog-label').textContent = label;
+  if (msg)   $('prog-msg').textContent   = msg;
+}
+
+// ── Generate ──────────────────────────────────────────────────────────────────
+$('gen-btn').addEventListener('click', generate);
+$('again-btn').addEventListener('click', () => { $('output-wrap').style.display='none'; $('error-wrap').style.display='none'; generate() });
+
+async function generate() {
+  if (!imageDataUrl) return;
+  const prompt   = $('prompt').value.trim() || 'Smooth cinematic motion, gentle natural movement, atmospheric lighting';
+  const modelVal = document.querySelector('input[name=model]:checked').value;
+  const [provider, model] = modelVal.split(':');
+  const duration = parseInt($('duration').value);
+  const aspect   = $('aspect').value;
+  const doVoice  = $('voice-toggle').checked && voiceFile && localStorage.getItem('key_elevenlabs');
+  const script   = $('narration-script').value.trim() || prompt;
+
+  $('error-wrap').style.display = 'none';
+  $('output-wrap').style.display = 'none';
+  $('progress-wrap').style.display = 'block';
+  $('gen-btn').disabled = true;
+  setProg(0, 'Starting pipeline…', 'Preparing…');
+
+  try {
+    // 1. Voice clone + TTS (parallel with video)
+    let voiceAudioUrl = null;
+    if (doVoice) {
+      setProg(5, 'Cloning your voice…', 'Sending sample to ElevenLabs…');
+      voiceAudioUrl = await cloneAndSynthesize(localStorage.getItem('key_elevenlabs'), voiceFile, script);
+      setProg(22, 'Voice ready ✓', 'Cloned voice synthesized!');
+    }
+
+    // 2. Video generation
+    setProg(doVoice ? 28 : 10, 'Generating video…', 'Sending to AI model…');
+    const videoUrl = await generateVideo(provider, model, imageDataUrl, prompt, duration, aspect);
+    setProg(92, 'Video ready ✓', 'Finalizing…');
+
+    // 3. Merge audio into video
+    let finalUrl = videoUrl;
+    if (voiceAudioUrl) {
+      setProg(93, 'Mixing voice into video…', 'Combining streams…');
+      try { finalUrl = await mergeAudioIntoVideo(videoUrl, voiceAudioUrl) }
+      catch(e) { console.warn('Audio merge failed, using video only:', e) }
+    }
+
+    setProg(100, 'Done! ✦', 'Your video is ready');
+    await sleep(300);
+    $('progress-wrap').style.display = 'none';
+    $('out-video').src = finalUrl;
+    $('dl-btn').href = finalUrl;
+    $('dl-btn').download = `imagemotion-${provider}.mp4`;
+    $('output-wrap').style.display = 'block';
+    $('output-wrap').scrollIntoView({ behavior:'smooth' });
+    $('gen-btn').disabled = false;
+    showToast('Video generated! ✦', 'ok');
+  } catch(err) {
+    console.error(err);
+    $('progress-wrap').style.display = 'none';
+    $('error-wrap').style.display = 'block';
+    $('error-msg').textContent = err.message || 'Unknown error. Check your API key and try again.';
+    $('gen-btn').disabled = false;
+    showToast('Generation failed', 'bad');
+  }
+}
+
+// ── ElevenLabs: clone voice + synthesize ─────────────────────────────────────
+async function cloneAndSynthesize(elKey, audioFile, script) {
+  const form = new FormData();
+  form.append('name', 'IMClone_'+Date.now());
+  form.append('files', audioFile);
+  const cloneRes = await fetch('https://api.elevenlabs.io/v1/voices/add', {
+    method:'POST', headers:{'xi-api-key':elKey}, body:form
+  });
+  if (!cloneRes.ok) {
+    const e = await cloneRes.json().catch(()=>({}));
+    throw new Error('ElevenLabs voice clone failed: '+(e.detail?.message||e.detail||cloneRes.status));
+  }
+  const { voice_id } = await cloneRes.json();
+
+  const narration = script.length > 400 ? script.slice(0,400)+'…' : script;
+  const ttsRes = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voice_id}`, {
+    method:'POST',
+    headers:{'xi-api-key':elKey,'Content-Type':'application/json'},
+    body:JSON.stringify({ text:narration, model_id:'eleven_multilingual_v2', voice_settings:{stability:.5,similarity_boost:.8} })
+  });
+  if (!ttsRes.ok) {
+    const e = await ttsRes.json().catch(()=>({}));
+    throw new Error('ElevenLabs TTS failed: '+(e.detail?.message||e.detail||ttsRes.status));
+  }
+  const audioBlob = await ttsRes.blob();
+  fetch(`https://api.elevenlabs.io/v1/voices/${voice_id}`,{method:'DELETE',headers:{'xi-api-key':elKey}}).catch(()=>{});
+  return URL.createObjectURL(audioBlob);
+}
+
+// ── Route to provider ─────────────────────────────────────────────────────────
+async function generateVideo(provider, model, imgUrl, prompt, duration, aspect) {
+  if (provider==='fal')       return falGen(model, imgUrl, prompt, duration, aspect);
+  if (provider==='replicate') return repGen(model, imgUrl, prompt, duration, aspect);
+  if (provider==='runway')    return runwayGen(model, imgUrl, prompt, duration, aspect);
+  if (provider==='kling')     return klingGen(imgUrl, prompt, duration, aspect);
+  if (provider==='custom')    return customGen(imgUrl, prompt, duration, aspect);
+  throw new Error('Unknown provider: '+provider);
+}
+
+// ── fal.ai ────────────────────────────────────────────────────────────────────
+async function falGen(model, imgUrl, prompt, duration, aspect) {
+  const key = localStorage.getItem('key_fal');
+  if (!key) throw new Error('No fal.ai key. Open settings to add one.');
+  let payload = {prompt, image_url: imgUrl};
+  if (model.includes('kling'))   payload = {...payload, duration:String(duration), aspect_ratio:aspect};
+  else if (model.includes('wan')) payload = {...payload, num_frames:duration*16, aspect_ratio:aspect};
+  else if (model.includes('luma')) payload = {...payload, duration:`${duration}s`, aspect_ratio:aspect};
+  const r = await fetch(`https://queue.fal.run/${model}`,{method:'POST',headers:{'Authorization':`Key ${key}`,'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  if (!r.ok){const e=await r.json().catch(()=>({}));throw new Error('fal.ai: '+(e.detail||e.message||r.status))}
+  const {request_id} = await r.json();
+  return falPoll(key, model, request_id);
+}
+async function falPoll(key, model, rid, timeout=300000) {
+  const start=Date.now(), msgs=['Analyzing image…','Generating motion…','Rendering frames…','Applying coherence…','Encoding…','Almost done…'];
+  while(Date.now()-start<timeout){
+    const r=await fetch(`https://queue.fal.run/${model}/requests/${rid}/status`,{headers:{'Authorization':`Key ${key}`}});
+    if(!r.ok) throw new Error('fal.ai poll: '+r.status);
+    const s=await r.json(), elapsed=(Date.now()-start)/1000;
+    setProg(Math.min(90,28+(elapsed/120)*62), `Processing… (${Math.round(elapsed)}s)`, msgs[Math.min(Math.floor(elapsed/12),msgs.length-1)]);
+    if(s.status==='COMPLETED'){
+      const res=await fetch(`https://queue.fal.run/${model}/requests/${rid}`,{headers:{'Authorization':`Key ${key}`}});
+      const data=await res.json();
+      const url=extractUrl(data);
+      if(!url) throw new Error('No video URL in fal.ai response.');
+      return url;
+    }
+    if(s.status==='FAILED') throw new Error('fal.ai failed: '+(s.error||'Unknown'));
+    await sleep(3000);
+  }
+  throw new Error('fal.ai timed out.');
+}
+
+// ── Replicate ─────────────────────────────────────────────────────────────────
+async function repGen(model, imgUrl, prompt, duration, aspect) {
+  const key = localStorage.getItem('key_replicate');
+  if (!key) throw new Error('No Replicate key. Open settings to add one.');
+  const r = await fetch(`https://api.replicate.com/v1/models/${model}/predictions`,{method:'POST',headers:{'Authorization':`Bearer ${key}`,'Content-Type':'application/json'},body:JSON.stringify({input:{image:imgUrl,prompt,duration_seconds:duration,aspect_ratio:aspect}})});
+  if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error('Replicate: '+(e.detail||r.status))}
+  const {id}=await r.json();
+  return repPoll(key,id);
+}
+async function repPoll(key,id,timeout=300000){
+  const start=Date.now();
+  while(Date.now()-start<timeout){
+    const r=await fetch(`https://api.replicate.com/v1/predictions/${id}`,{headers:{'Authorization':`Bearer ${key}`}});
+    if(!r.ok) throw new Error('Replicate poll: '+r.status);
+    const s=await r.json(), elapsed=(Date.now()-start)/1000;
+    setProg(Math.min(90,28+(elapsed/120)*62),`Replicate: ${s.status} (${Math.round(elapsed)}s)`,'Generating on Replicate…');
+    if(s.status==='succeeded'){
+      const out=Array.isArray(s.output)?s.output[0]:s.output;
+      const url=typeof out==='string'?out:extractUrl(s);
+      if(!url) throw new Error('No output from Replicate.');
+      return url;
+    }
+    if(s.status==='failed') throw new Error('Replicate failed: '+(s.error||'Unknown'));
+    await sleep(3000);
+  }
+  throw new Error('Replicate timed out.');
+}
+
+// ── RunwayML ──────────────────────────────────────────────────────────────────
+async function runwayGen(model, imgUrl, prompt, duration, aspect) {
+  const key = localStorage.getItem('key_runway');
+  if (!key) throw new Error('No RunwayML key. Open settings to add one.');
+  const ratioMap={'9:16':'720:1280','1:1':'1280:1280','16:9':'1280:720'};
+  const r = await fetch('https://api.dev.runwayml.com/v1/image_to_video',{method:'POST',headers:{'Authorization':`Bearer ${key}`,'Content-Type':'application/json','X-Runway-Version':'2024-11-06'},body:JSON.stringify({model,promptImage:imgUrl,promptText:prompt,duration:duration<=5?5:10,ratio:ratioMap[aspect]||'1280:720'})});
+  if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error('RunwayML: '+(e.message||r.status))}
+  const {id}=await r.json();
+  return runwayPoll(key,id);
+}
+async function runwayPoll(key,id,timeout=300000){
+  const start=Date.now();
+  while(Date.now()-start<timeout){
+    const r=await fetch(`https://api.dev.runwayml.com/v1/tasks/${id}`,{headers:{'Authorization':`Bearer ${key}`,'X-Runway-Version':'2024-11-06'}});
+    if(!r.ok) throw new Error('RunwayML poll: '+r.status);
+    const s=await r.json(), elapsed=(Date.now()-start)/1000;
+    setProg(Math.min(90,28+(elapsed/120)*62),`Runway: ${s.status} (${Math.round(elapsed)}s)`,'Rendering on RunwayML…');
+    if(s.status==='SUCCEEDED'){const url=s.output?.[0]||extractUrl(s);if(!url) throw new Error('No output from RunwayML.');return url}
+    if(s.status==='FAILED') throw new Error('RunwayML failed: '+(s.failure||'Unknown'));
+    await sleep(3500);
+  }
+  throw new Error('RunwayML timed out.');
+}
+
+// ── Kling ─────────────────────────────────────────────────────────────────────
+async function klingGen(imgUrl, prompt, duration, aspect) {
+  const key = localStorage.getItem('key_kling');
+  if (!key) throw new Error('No Kling key. Open settings to add one.');
+  const r = await fetch('https://api.klingai.com/v1/videos/image2video',{method:'POST',headers:{'Authorization':`Bearer ${key}`,'Content-Type':'application/json'},body:JSON.stringify({model_name:'kling-v1-6',image:imgUrl,prompt,duration:String(duration),aspect_ratio:aspect,mode:'std'})});
+  if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error('Kling: '+(e.message||r.status))}
+  const {data}=await r.json();
+  if(!data?.task_id) throw new Error('No task ID from Kling.');
+  return klingPoll(key,data.task_id);
+}
+async function klingPoll(key,taskId,timeout=300000){
+  const start=Date.now();
+  while(Date.now()-start<timeout){
+    const r=await fetch(`https://api.klingai.com/v1/videos/image2video/${taskId}`,{headers:{'Authorization':`Bearer ${key}`}});
+    if(!r.ok) throw new Error('Kling poll: '+r.status);
+    const s=await r.json(), elapsed=(Date.now()-start)/1000, st=s.data?.task_status;
+    setProg(Math.min(90,28+(elapsed/120)*62),`Kling: ${st||'processing'} (${Math.round(elapsed)}s)`,'Rendering on Kling…');
+    if(st==='succeed'){const url=s.data?.task_result?.videos?.[0]?.url||extractUrl(s);if(!url) throw new Error('No URL from Kling.');return url}
+    if(st==='failed') throw new Error('Kling failed: '+(s.data?.task_status_msg||'Unknown'));
+    await sleep(4000);
+  }
+  throw new Error('Kling timed out.');
+}
+
+// ── Custom ────────────────────────────────────────────────────────────────────
+async function customGen(imgUrl, prompt, duration, aspect) {
+  const url=localStorage.getItem('key_custom_url'), key=localStorage.getItem('key_custom_key');
+  if(!url) throw new Error('No custom API URL. Open settings to add one.');
+  const headers={'Content-Type':'application/json'};
+  if(key) headers['Authorization']=`Bearer ${key}`;
+  const r=await fetch(url,{method:'POST',headers,body:JSON.stringify({image:imgUrl,prompt,duration,aspect_ratio:aspect})});
+  if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error('Custom API: '+(e.message||e.detail||r.status))}
+  const data=await r.json();
+  const videoUrl=extractUrl(data);
+  if(!videoUrl) throw new Error('No video URL in custom API response.');
+  return videoUrl;
+}
+
+// ── Merge audio into video (client-side) ──────────────────────────────────────
+async function mergeAudioIntoVideo(videoUrl, audioUrl) {
+  return new Promise(async (resolve, reject) => {
+    try {
+      const audioCtx = new AudioContext();
+      const videoEl  = document.createElement('video');
+      videoEl.src = videoUrl; videoEl.muted = true; videoEl.crossOrigin = 'anonymous';
+      await new Promise((res,rej)=>{videoEl.onloadedmetadata=res;videoEl.onerror=rej;videoEl.load()});
+      const audioRes = await fetch(audioUrl);
+      const audioBuf = await audioCtx.decodeAudioData(await audioRes.arrayBuffer());
+      const canvas   = document.createElement('canvas');
+      canvas.width   = videoEl.videoWidth||1280;
+      canvas.height  = videoEl.videoHeight||720;
+      const ctx2     = canvas.getContext('2d');
+      const dest     = audioCtx.createMediaStreamDestination();
+      const src      = audioCtx.createBufferSource();
+      src.buffer = audioBuf; src.connect(dest); src.start(0);
+      const combined = new MediaStream([...canvas.captureStream(30).getVideoTracks(),...dest.stream.getAudioTracks()]);
+      const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')?'video/webm;codecs=vp9,opus':'video/webm';
+      const rec = new MediaRecorder(combined,{mimeType:mime});
+      const chunks = [];
+      rec.ondataavailable = e => {if(e.data.size>0) chunks.push(e.data)};
+      rec.start(100); videoEl.play();
+      const draw = () => { if(videoEl.ended||videoEl.paused){rec.stop();return} ctx2.drawImage(videoEl,0,0,canvas.width,canvas.height); requestAnimationFrame(draw) };
+      draw();
+      rec.onstop = () => { audioCtx.close(); resolve(URL.createObjectURL(new Blob(chunks,{type:mime}))) };
+      videoEl.onended = () => setTimeout(()=>rec.stop(),200);
+      setTimeout(()=>{if(rec.state!=='inactive')rec.stop()},90000);
+    } catch(e) { reject(e) }
+  });
+}
+
+// ── Utilities ─────────────────────────────────────────────────────────────────
+function extractUrl(obj) {
+  if (!obj) return null;
+  if (typeof obj==='string'&&obj.startsWith('http')) return obj;
+  for (const k of ['url','video_url','video','output','src','file_url','download_url']) {
+    const v=obj[k];
+    if (typeof v==='string'&&v.startsWith('http')) return v;
+    if (v&&typeof v==='object'){const r=extractUrl(v);if(r) return r}
+  }
+  if (Array.isArray(obj)){for(const item of obj){const r=extractUrl(item);if(r) return r}}
+  return null;
+}
+function showToast(msg,type=''){
+  const t=$('toast');t.textContent=msg;t.className='toast show '+type;
+  setTimeout(()=>t.className='toast',2800);
+}
+function sleep(ms){return new Promise(r=>setTimeout(r,ms))}
+</script>
+</body>
+</html>
